@@ -18,7 +18,7 @@ import {
 } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLocal, type ModelSelection } from "@/providers/models/selection"
-import { isFreeModel } from "@/providers/models/models"
+import { isFreeModel, useModels } from "@/providers/models/models"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { popularProviders } from "@/providers/catalog/providers"
 import { Button } from "@opencode/ui/button"
@@ -320,9 +320,12 @@ export function ModelSelectorDrawer(props: {
 
   const chatgptPlan = createChatgptPlan(controller.current)
 
+  const modelCatalog = useModels()
+
   const manage = async () => {
+    const directory = location().directory
     const { DialogManageModels } = await import("./manage")
-    void dialog.show(() => <DialogManageModels />)
+    void dialog.show(() => <DialogManageModels models={modelCatalog} directory={directory} />)
   }
 
   const connect = async () => {
@@ -684,9 +687,12 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
     toggleFavorite(item, input)
   }
 
+  const modelCatalog = useModels()
+
   const manage = async () => {
+    const directory = location().directory
     const { DialogManageModels } = await import("./manage")
-    void dialog.show(() => <DialogManageModels />)
+    void dialog.show(() => <DialogManageModels models={modelCatalog} directory={directory} />)
   }
 
   const connect = async () => {

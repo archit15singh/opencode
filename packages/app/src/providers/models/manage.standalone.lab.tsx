@@ -2,10 +2,14 @@ import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { createEffect, on, onMount } from "solid-js"
 import { DialogLabRuntime } from "@/lab/dialog-runtime"
+import { useWorkspaceLocation } from "@/workspaces/location"
 import { DialogManageModels } from "./manage"
+import { useModels } from "./models"
 
 function ManageModelsLab(props: { query: string }) {
   const dialog = useDialog()
+  const location = useWorkspaceLocation()
+  const models = useModels()
 
   // The dialog owns its filter. Send inspector edits through the same field as keyboard input.
   const open = () =>
@@ -27,7 +31,7 @@ function ManageModelsLab(props: { query: string }) {
 
       return (
         <div class="contents" ref={host}>
-          <DialogManageModels />
+          <DialogManageModels models={models} directory={location().directory} />
         </div>
       )
     })

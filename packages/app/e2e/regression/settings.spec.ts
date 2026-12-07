@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import type { ConfigEntry, OpenCodeEvent, SessionMessageInfo, WorktreeDirectory } from "@opencode/client/promise"
-import { NO_PROVIDER, REMOTE_SERVER, SERVER, holdRoute, project, seed, session } from "../utils/app"
+import { NO_PROVIDER, REMOTE_SERVER, SERVER, holdRoute, project, provider, seed, session } from "../utils/app"
 import { mockMissingLocation, mockOpenCodeServer } from "../utils/mock-server"
 import { mockRemoteServer, mockWorkspace, openSession, openSettings, type WorkspaceInput } from "../utils/workspace"
 import { CONSOLE_URL, consoleGateway, consoleSignIn } from "../utils/console"
@@ -2673,6 +2673,25 @@ test("providers: switching Console accounts reads the catalog once and keeps the
   await expect(connected).not.toHaveAttribute("data-flashed")
   // Like the TUI, the switch reads the catalog once; the server's update events bring the new workspace's providers.
   expect(catalogReads).toHaveLength(1)
+})
+
+test("models: opens Manage models from the title generation picker", async ({ page }) => {
+  const modelName = "Title picker model"
+  await mockWorkspace(page, {
+    name: "Title Model Picker",
+    provider: provider({ id: "title-picker-test", name: modelName }),
+  })
+  await page.goto("/settings")
+  const settings = page.getByTestId("settings-screen")
+
+  await settings.getByRole("tab", { name: "Models", exact: true }).click()
+  await settings.getByRole("button", { name: "Title generation model", exact: true }).click()
+
+  const picker = page.getByRole("dialog", { name: "Select model", exact: true })
+  await picker.getByRole("button", { name: "Manage models", exact: true }).click()
+
+  const manage = page.getByRole("dialog", { name: "Manage models", exact: true })
+  await expect(manage.getByRole("switch", { name: modelName, exact: true })).toBeVisible()
 })
 
 test("models: a Console workspace's provider picked on Providers opens its collapsed section", async ({ page }) => {
