@@ -18,6 +18,7 @@ export const install = Effect.fnUntraced(function* (
   const deadline = Duration.fromInputUnsafe(input)
   const fork = Effect.runForkWith(yield* Effect.context<never>())
   let started = false
+  let hangupPending = false
   const expire = (signal: NodeJS.Signals) =>
     Effect.gen(function* () {
       yield* Effect.logInfo("shutdown started", { signal })
@@ -32,16 +33,21 @@ export const install = Effect.fnUntraced(function* (
       yield* Effect.sync(() => process.exit(1))
     })
   const onSignal = (signal: NodeJS.Signals) => {
+    const originalSignal = signal === "SIGTERM" && hangupPending ? "SIGHUP" : signal
+    if (signal === "SIGTERM") hangupPending = false
     if (started) {
-      process.stderr.write(report(`received ${signal} again during shutdown`, Teardown.pending()))
+      process.stderr.write(report(`received ${originalSignal} again during shutdown`, Teardown.pending()))
       process.exit(1)
     }
     started = true
-    fork(expire(signal))
+    fork(expire(originalSignal))
   }
   // Closing the terminal sends SIGHUP, whose default action exits without teardown. Treat it as SIGTERM, but only
   // with a terminal: nohup and the background service have none, and a listener would override nohup's ignore.
-  const onHangup = () => process.kill(process.pid, "SIGTERM")
+  const onHangup = () => {
+    hangupPending = true
+    process.kill(process.pid, "SIGTERM")
+  }
   const hangup = process.stdin.isTTY || process.stdout.isTTY
   const off = () => {
     process.off("SIGTERM", onSignal)

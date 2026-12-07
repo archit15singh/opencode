@@ -30,6 +30,35 @@ posix("a second signal during teardown reports and exits without waiting for the
   })
 })
 
+posix("reports the original hangup when a terminal-initiated teardown starts", async () => {
+  const ready = Promise.withResolvers<number>()
+  const decoder = new TextDecoder()
+  let output = ""
+  let child = 0
+  const proc = Bun.spawn([process.execPath, path.join(import.meta.dir, "fixture/shutdown-hang.ts"), "200"], {
+    cwd: path.join(import.meta.dir, ".."),
+    terminal: {
+      data(_terminal, bytes) {
+        output += decoder.decode(bytes, { stream: true })
+        const match = /SHUTDOWN_READY (\d+)\r?\n/.exec(output)
+        if (match) ready.resolve(Number(match[1]))
+      },
+    },
+  })
+  try {
+    child = await Promise.race([ready.promise, proc.exited.then(() => 0)])
+    expect(child).toBeGreaterThan(0)
+    proc.kill("SIGHUP")
+    expect(await proc.exited).toBe(1)
+    expect(output).toMatch(/shutdown started \{\s+signal: "SIGHUP"/)
+    expect(output).toContain("shutdown did not finish within 200ms")
+  } finally {
+    proc.kill("SIGKILL")
+    proc.terminal?.close()
+    kill(child)
+  }
+})
+
 async function hang(
   deadline: number,
   body: (proc: Bun.Subprocess<"ignore", "pipe", "pipe">, pid: number) => Promise<void>,
