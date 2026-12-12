@@ -468,6 +468,9 @@ for (const direction of ["ltr", "rtl"] as const) {
     await expect(summary).toBeHidden()
 
     await page.getByRole("button", { name: "Toggle review", exact: true }).click()
+    const review = page.getByRole("complementary", { name: "Review and files" })
+    // The panel's toggle is visible once Review has finished opening.
+    await expect(review.getByRole("button", { name: "Toggle review", exact: true })).toBeVisible()
     await trigger.click()
     await expectAlignedWithHeader(page, direction)
     expect(warnings).toEqual([])
@@ -747,6 +750,7 @@ test("MCP rows toggle once per action and keep sign-in, errors, and management a
 })
 
 test("Extensions lists open on hover, hold course into the open list, and follow the keyboard", async ({ page }) => {
+  await page.clock.install()
   await mockStressTimeline(page, {
     mcp: [{ name: "figma", status: { status: "connected" } }],
     plugins: [
@@ -777,7 +781,11 @@ test("Extensions lists open on hover, hold course into the open list, and follow
   // A diagonal move from MCP into its list crosses the Plugins row without switching to it.
   const from = (await row("MCP").boundingBox())!
   const into = (await list("MCP").boundingBox())!
+  // Deliver the steps as one continuous gesture even if the runner pauses between input events.
+  const now = await page.evaluate(() => Date.now())
+  await page.clock.pauseAt(now + 1_000)
   await page.mouse.move(into.x + into.width - 24, from.y + from.height * 3, { steps: 12 })
+  await page.clock.resume()
   await expect(row("MCP")).toHaveAttribute("aria-expanded", "true")
   await expect(row("Plugins")).toHaveAttribute("aria-expanded", "false")
   await expect(list("MCP")).toBeVisible()
