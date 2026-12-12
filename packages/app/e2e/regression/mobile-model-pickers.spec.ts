@@ -204,12 +204,11 @@ for (const direction of ["ltr", "rtl"] as const) {
     await prompt.press("ControlOrMeta+Quote")
     const search = dialog.getByRole("combobox", { name: "Search models", exact: true })
     const flyout = dialog.locator('[data-slot="model-dialog-flyout"]')
+    const balanced = flyout.getByRole("menuitemradio", { name: "balanced", exact: true })
     await expect(search).toBeFocused()
+    await expect(balanced).toHaveAttribute("aria-checked", "true")
     await search.press(direction === "rtl" ? "ArrowLeft" : "ArrowRight")
-    await expect(flyout.getByRole("menuitemradio", { name: "balanced", exact: true })).toHaveAttribute(
-      "data-highlighted",
-      "",
-    )
+    await expect(balanced).toHaveAttribute("data-highlighted", "")
     await search.press("ArrowDown")
     await search.press("Enter")
     await expect(dialog).toBeHidden()
